@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134211739594156499</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>larreActivate</Title>
+  <Description>temp​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TLARD HASH("StructureLarreDockHydroponics")
+
+loop:
+sb TLARD Activate 1
+yield
+lb r0 TLARD Idle Maximum
+breqz r0 -2
+j loop</Instructions>
+</InstructionData>

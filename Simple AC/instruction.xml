@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134193418531423097</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>Simple AC</Title>
+  <Description>Wall Heater, Wall Cooler, and Gas Sensor Temperature regulation​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># Device setup
+define GASSENSORTYPE HASH("StructureGasSensor")
+define GASSENSORNAME HASH("Gas Sensor - interior")
+
+define COOLERTYPE HASH("StructureWallCooler")
+define COOLERNAME HASH("Wall Cooler - interior")
+
+define HEATERTYPE HASH("StructureWallHeater")
+define HEATERNAME HASH("Wall Heater - interior")
+
+# settings
+define tempDesired 25
+define highTemp 27
+define lowTemp 23
+
+# internal variables
+alias roomTemp r0
+alias deviceOn r1
+
+loop:
+yield
+
+lbn roomTemp GASSENSORTYPE GASSENSORNAME Temperature Average
+sub roomTemp roomTemp 273.15
+
+# Heat if below lowtemp, cool if above hightemp
+slt deviceOn roomTemp lowTemp
+sbn HEATERTYPE HEATERNAME On deviceOn
+slt deviceOn highTemp roomTemp
+sbn COOLERTYPE COOLERNAME On deviceOn
+
+j loop</Instructions>
+</InstructionData>

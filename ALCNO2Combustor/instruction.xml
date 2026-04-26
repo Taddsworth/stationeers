@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134215204834277020</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>ALCNO2Combustor</Title>
+  <Description>Combines Nitrogen, Oxygen, and ALC to create water​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TANAL HASH("StructurePipeAnalysizer")
+define TANALL HASH("StructureLiquidPipeAnalyzer")
+define TPUMP HASH("StructureTurboVolumePump")
+define TPUMPL HASH("StructureLiquidTurboVolumePump")
+define TNITRO HASH("StructureNitrolyzer")
+define TCOMBUST HASH("H2Combustor")
+# analyzers
+define NANO2 HASH("AnO2")
+define NANN HASH("AnN")
+define NANPRENOS HASH("AnPreNos")
+define NANNOS HASH("AnNos")
+define NLANALC HASH("LAnALC")
+define NLANALCINJECT HASH("LAnALCInject")
+define NANFUELSUP HASH("AnFuelSupply")
+define NANFUELCHB HASH("AnFuelChamber")
+# pumps
+define NPUMPO HASH("PumpO")
+define NPUMPN HASH("PumpN")
+define NPUMPNOS HASH("PumpNos")
+define NPUMPLALC HASH("LPumpALC")
+define NPUMPFUEL HASH("PumpFuel")
+# configuration
+define PMAXPIPE 48000
+define PMAXNOS 860
+define RTGTNOS 0.5
+define RTGTALC 0.3333333333333
+define RGAS 8.3144
+define RHOLALC 17.2
+# internal variables
+alias n r15
+alias P r14
+alias V r13
+alias T r12
+alias allowWork r11
+alias mixFuel r10
+
+alias nAnTgt r9
+alias nAnSrc r8
+alias gasTgt r7
+alias nPump r6
+alias pTarget r5
+
+loop:
+yield
+# NOS mixing
+lbn r0 TANAL NANNOS Pressure Maximum
+sle allowWork r0 PMAXNOS # disable pumps when NosTank pressure is high
+move pTarget PMAXPIPE
+move nAnTgt NANPRENOS
+move nAnSrc NANO2
+move gasTgt LogicType.RatioOxygen
+move nPump NPUMPO
+move r2 RTGTNOS # store target ratio in r2 temporarily
+jal operatePump
+move nAnSrc NANN
+move gasTgt LogicType.RatioNitrogen
+move nPump NPUMPN
+sub r2 1 RTGTNOS
+jal operatePump
+# FUEL mixing
+div pTarget PMAXNOS 2
+lbn r0 TANAL NANFUELSUP Pressure Maximum
+sle allowWork r0 pTarget
+move nAnTgt NANFUELSUP
+move nAnSrc NANNOS
+move gasTgt LogicType.RatioNitrousOxide
+move nPump NPUMPNOS
+move r2 1
+jal operatePump
+seqz mixFuel allowWork # only pump alcohol when NOS pressure in mix is high enough
+lbn r0 TANAL NANFUELSUP RatioNitrousOxide Maximum
+lbn r2 TANAL NANFUELSUP TotalMoles Maximum
+mul r0 r0 r2 # moles of NOS in fuel mix
+sub r1 1 RTGTALC
+div n r0 r1 # tgt mols total
+mul n n RTGTALC # tgt mols ALC
+lbn r0 TANAL NANFUELSUP RatioLiquidAlcohol Maximum
+mul r0 r0 r2 # current ALC moles
+sub n n r0 # delta ALC moles
+div V n RHOLALC # missing ALC vol
+lbn r0 TANALL NLANALCINJECT VolumeOfLiquid Maximum
+sub V V r0 # subtract liquid already moving to mix
+sbn TPUMPL NPUMPLALC Setting V
+min r0 V mixFuel
+sbn TPUMPL NPUMPLALC On r0
+j loop
+
+operatePump:
+lbn n TANAL nAnTgt TotalMoles Maximum
+lbn P TANAL nAnTgt Pressure Maximum
+lbn T TANAL nAnTgt Temperature Maximum
+mul r0 T RGAS # PV = nRT
+div r1 n P
+mul V r0 r1 # total volume of network, in L
+mul r1 pTarget V
+div r0 r1 r0 # target total moles
+mul r0 r0 r2 # target moles of A (using target R from outer loop)
+lbn r1 TANAL nAnTgt gasTgt Maximum # current gas ratio of A
+mul r1 r1 n # current moles of A
+sub r0 r0 r1 # diff btwn target moles of A and current moles of A
+lbn P TANAL nAnSrc Pressure Maximum
+lbn T TANAL nAnSrc Temperature Maximum
+div r1 T P
+mul r0 r0 RGAS
+mul V r0 r1 # volume difference of gas A which must be added
+sbn TPUMP nPump Setting V
+max r0 V 0
+min r0 r0 allowWork # disables pump when disallowed from outer loop
+sbn TPUMP nPump On r0
+j ra</Instructions>
+</InstructionData>

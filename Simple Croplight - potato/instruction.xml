@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134193419821016445</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>Simple Croplight - potato</Title>
+  <Description>Cycles a Croplight on (750s) and off (450s) and blinks when changing. Locks light.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define LIGHTTYPE HASH("StructureGrowLight")
+define LIGHTNAME HASH("Growlight - potato")
+define DISPLAYTYPE HASH("StructureConsoleLED5")
+define DISPLAYNAME HASH("GrowlightTimeDisplay")
+
+define ONTIME 750
+define OFFTIME 450
+define ONCOLOR Color.Green
+define OFFCOLOR Color.Purple
+
+# internal variables
+alias illuminate r0
+alias inverse r1
+alias elapsedSeconds r2
+alias timeTarget r3
+alias timeRemaining r4
+alias displayColor r5
+
+# initialize
+sbn LIGHTTYPE LIGHTNAME Lock 1
+lbn illuminate LIGHTTYPE LIGHTNAME On Average
+move elapsedSeconds OFFTIME
+move timeTarget OFFTIME
+sbn DISPLAYTYPE DISPLAYNAME Color OFFCOLOR
+
+main:
+yield
+yield # 1 second
+
+# handle time and toggles
+add elapsedSeconds elapsedSeconds 1
+sub timeRemaining timeTarget elapsedSeconds
+bgtal elapsedSeconds timeTarget toggleState
+
+# update devices
+sbn LIGHTTYPE LIGHTNAME On illuminate
+sbn DISPLAYTYPE DISPLAYNAME Setting timeRemaining
+sbn DISPLAYTYPE DISPLAYNAME Color displayColor
+j main
+
+toggleState:
+move elapsedSeconds 0 # reset timer
+seqz illuminate illuminate # toggle illuminate
+# swap timeTarget
+move timeTarget OFFTIME
+move displayColor OFFCOLOR
+beqz illuminate skipTurnOn
+move timeTarget ONTIME
+move displayColor ONCOLOR
+skipTurnOn:
+
+# blink 3 times
+push ra
+jal blink
+jal blink
+jal blink
+pop ra
+
+j ra
+
+blink:
+seqz inverse illuminate
+sbn LIGHTTYPE LIGHTNAME On inverse
+sleep 0.1
+sbn LIGHTTYPE LIGHTNAME On illuminate
+sleep 0.1
+
+j ra</Instructions>
+</InstructionData>

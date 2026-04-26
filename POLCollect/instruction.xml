@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134204328887811790</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>POLCollect</Title>
+  <Description>Collects POL from martian atmosphere using a condensation valve. Keeps the temperature of insulated system high by only gathering when ATM is warm, and purges system when POL has all condensed out.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TANALYZER HASH("StructurePipeAnalysizer")
+define TVENT HASH("StructurePoweredVentLarge")
+define TGASSENSOR HASH("StructureGasSensor")
+define TDISPLAY HASH("StructureConsoleLED5")
+
+define NANALYZERMARS HASH("Analyzer - Mars")
+define NVENTMARSIN HASH("Vent - Mars In")
+define NSENSOROUTSIDE HASH("sensor - outside")
+define NDISPLAY HASH("SEQSTATE")
+
+# settings
+define MARSMAXPRESS 30000
+define TOL 50
+define TMINOUT 270
+
+alias marsPress r0
+alias valCheck r1
+alias activate r2
+alias ventDir r3
+alias outTemp r4
+alias polfrac r5
+
+alias mode r7 # 0 standby, 1 intake, 2 purge, 3 waitWarm
+
+# initialize
+move mode 1
+
+loop:
+yield
+
+beqz mode sby
+beq mode 1 intake
+beq mode 2 purge
+beq mode 3 waitWarm
+# only reach here if the mode somehow gets out of spec
+errFlash:
+yield
+sbn TANALYZER NANALYZERMARS On 0
+yield
+sbn TANALYZER NANALYZERMARS On 1
+j errFlash
+
+readDevices:
+lbn outTemp TGASSENSOR NSENSOROUTSIDE Temperature Average
+lbn marsPress TANALYZER NANALYZERMARS Pressure Average
+lbn polfrac TANALYZER NANALYZERMARS RatioPollutant Average
+j ra
+
+updateDevices:
+sbn TVENT NVENTMARSIN On activate
+sbn TVENT NVENTMARSIN Mode ventDir
+sbn TDISPLAY NDISPLAY Setting mode
+j loop
+
+sby:
+jal readDevices
+move mode 0
+move activate 0
+move ventDir 1
+beqz polfrac purge
+sub valCheck MARSMAXPRESS TOL
+blt marsPress valCheck intake
+j updateDevices
+
+intake:
+jal readDevices
+move mode 1
+move activate 1
+move ventDir 1
+add valCheck MARSMAXPRESS TOL
+bgt marsPress valCheck sby
+blt outTemp TMINOUT waitWarm
+j updateDevices
+
+purge:
+jal readDevices
+move mode 2
+move activate 1
+move ventDir 0
+blt marsPress TOL intake
+j updateDevices
+
+waitWarm:
+jal readDevices
+move mode 3
+move activate 0
+move ventDir 0
+bgt outTemp TMINOUT intake
+blt marsPress TOL updateDevices # skip Polfrac check if we are low pressure
+beqz polfrac purge
+j updateDevices</Instructions>
+</InstructionData>

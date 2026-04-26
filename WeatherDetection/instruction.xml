@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134195554480067224</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>WeatherDetection</Title>
+  <Description>Lights, Displays, and a Siren for Incoming storms​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># Define Hashes
+define WEATHERHASH HASH("StructureWeatherStation")
+define LCDTYPE HASH("StructureConsoleLED5")
+define MONITORNAME HASH("WeatherMonitor")
+define SEVERITYNAME HASH("StormSeverity")
+define SPEAKERTYPE HASH("StructureKlaxon")
+define SPEAKERNAME HASH("StormAlarm")
+define LIGHTTYPE HASH("StructureDiode")
+define LIGHTNAME HASH("StormLight")
+define BEACONTYPE HASH("StructureBeacon")
+define OCSENSORTYPE HASH("StructureOccupancySensor")
+
+# Configuration
+define ALARMTIME 120
+define STORMLIMIT 998
+define STORMLIMITLOW 60
+define SPEAKLOOPHIGH 60
+define SPEAKLOOPLOW 5
+
+define clearColor 2
+define warnColor 3
+define stormColor 4
+
+# aliases
+alias nextWeather r0
+alias nextWeatherTime r1
+alias timerDisplay r2
+alias severityColor r3
+alias speakerActive r4
+alias lightsOn r5
+alias speakTimer r6
+alias speakLoop r7
+alias weatherMode r8
+alias beaconOn r9
+
+sbn SPEAKERTYPE SPEAKERNAME Mode 18 # Storm Incoming
+sbn SPEAKERTYPE SPEAKERNAME Volume 100
+move speakTimer 999
+
+loop:
+yield
+# Batch load from weather stations
+lb nextWeather WEATHERHASH NextWeatherHash Average
+lb nextWeatherTime WEATHERHASH NextWeatherEventTime Average
+lb weatherMode WEATHERHASH Mode Average
+
+# Update Speaker Interval
+move speakLoop SPEAKLOOPHIGH
+bgt nextWeatherTime STORMLIMITLOW keepHighLoop
+move speakLoop SPEAKLOOPLOW
+keepHighLoop:
+
+# Default Values (Clear Sky State)
+move timerDisplay nextWeatherTime
+move severityColor clearColor
+move speakerActive 0
+move lightsOn 0
+
+# State Logic
+beq weatherMode 0 updateall
+beq weatherMode 2 stormactive
+ble nextWeatherTime STORMLIMIT warning
+j updateall
+
+warning:
+move severityColor warnColor
+move speakerActive 1
+move lightsOn 1
+j updateall
+
+stormactive:
+move timerDisplay 999
+move severityColor stormColor
+move speakerActive 0
+j updateall
+
+updateall:
+# Update Countdown LCD
+sbn LCDTYPE MONITORNAME Setting timerDisplay
+sbn LCDTYPE MONITORNAME Color severityColor
+# Update Severity LCD
+sbn LCDTYPE SEVERITYNAME Setting nextWeather
+sbn LCDTYPE SEVERITYNAME Color severityColor
+# Update Speaker
+beqal speakerActive 1 tickSpeaker
+
+# Update Diodes
+sbn LIGHTTYPE LIGHTNAME On lightsOn
+sbn LIGHTTYPE LIGHTNAME Color severityColor
+sbn LIGHTTYPE LIGHTNAME Lock 1
+
+# Update Beacon
+lb beaconOn OCSENSORTYPE Activate Maximum
+seqz beaconOn beaconOn
+sb BEACONTYPE On beaconOn
+sb BEACONTYPE Color severityColor
+j loop
+
+tickSpeaker:
+add speakTimer speakTimer 1
+blt speakTimer speakLoop ra
+sbn SPEAKERTYPE SPEAKERNAME On 0
+sbn SPEAKERTYPE SPEAKERNAME On speakerActive
+move speakTimer -1
+j ra</Instructions>
+</InstructionData>

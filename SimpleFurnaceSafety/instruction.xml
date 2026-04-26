@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134196362793574554</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>SimpleFurnaceSafety</Title>
+  <Description>Operates Advanced Furnace output vent and an Active Vent on the output network to keep pressure in check. Vents everything when switch is open.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># Names
+define ANALYZERNAME HASH("Pipe Analyzer - furnace")
+define VENTNAME HASH("Active Vent - furnace")
+define SWITCHNAME HASH("Switch - furnace")
+define LEDNAME HASH("LED - furnace")
+
+# Types
+define ANALYZERTYPE HASH("StructurePipeAnalysizer")
+define VENTTYPE HASH("StructureActiveVent")
+define FURNACETYPE HASH("StructureAdvancedFurnace")
+define SWITCHTYPE HASH("StructureLogicSwitch2")
+define LEDTYPE HASH("StructureDiode")
+
+# Colors
+define standByColor Color.Blue #0
+define runningColor Color.Green # 2
+define ventingColor Color.Orange # 3
+define dangerColor Color.Red # 4
+
+# Safety
+define pVentMax 20000
+define pFurnaceMax 55000
+
+# variables
+alias userMode r0
+alias outputPressure r1
+alias furnacePressure r2
+alias furnaceDanger r3
+alias ledColor r4
+
+alias carry r5
+
+# startup routine
+sbn LEDTYPE LEDNAME Lock 1
+sbn LEDTYPE LEDNAME On 1
+move ledColor standByColor
+
+sbn VENTTYPE VENTNAME Lock 1
+sbn VENTTYPE VENTNAME PressureExternal 999999 # remove pressure limit
+sbn VENTTYPE VENTNAME On 0
+sbn VENTTYPE VENTNAME Mode 0
+
+sbn ANALYZERTYPE ANALYZERNAME Lock 1
+sb FURNACETYPE Lock 0
+
+main:
+yield
+
+# update LED
+sbn LEDTYPE LEDNAME Color ledColor
+
+ # read switch status. Open (1) is VENT, Closed (0) is OPERATE
+lbn userMode SWITCHTYPE SWITCHNAME Open Minimum
+# read states
+lbn outputPressure ANALYZERTYPE ANALYZERNAME Pressure Maximum
+sb FURNACETYPE On 1
+lb furnacePressure FURNACETYPE Pressure Maximum
+# Override for unsafe pressures
+sgt furnaceDanger furnacePressure pFurnaceMax
+max carry userMode furnaceDanger
+beq carry 1 ventFurnace # if switch is open or pressure is unsafe, go to Vent mode
+move ledColor runningColor
+sb FURNACETYPE SettingOutput 0
+j operateOutvent
+
+ventFurnace:
+
+move ledColor standByColor
+
+# Furnace pressure check
+move carry 0
+beqz furnacePressure operateOutvent
+
+# Furnace dumping
+slt carry outputPressure pVentMax
+max carry carry furnaceDanger
+mul carry carry 100
+
+operateOutvent:
+sb FURNACETYPE SettingOutput carry
+
+# Venting output network
+add carry outputPressure furnacePressure
+snez carry carry
+sbn VENTTYPE VENTNAME On carry
+beqz carry skipVentColor
+beqz userMode skipVentColor
+move ledColor ventingColor
+skipVentColor:
+
+beqz furnaceDanger main
+move ledColor dangerColor
+
+j main</Instructions>
+</InstructionData>

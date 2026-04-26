@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134204369442379298</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>InteriorATM</Title>
+  <Description>Pulls Mars ATM and injects O2 into the room​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TANALYZER HASH("StructurePipeAnalysizer")
+define TVENT HASH("StructurePoweredVentLarge")
+define TFILTER HASH("StructureFiltration")
+
+define NANALYZERN HASH("Analyzer - PreN2")
+define NANALYZERO HASH("Analyzer - PostN2")
+define NVENTINTAKE HASH("Vent - Mars ATM In (O2 N2)")
+define NVENTINJECT HASH("Vent - O2 inject")
+define NFILTERN HASH("Filtration - N")
+define NFILTERO HASH("Filtration - O")
+
+# settings
+define MAXFILTERPRESS 750
+define TOL 50
+
+alias activate r0
+alias pvalN r1
+alias pvalO r2
+alias compare r3
+
+# initialize
+sbn TVENT NVENTINTAKE Mode 1
+sbn TVENT NVENTINJECT Mode 0
+sbn TFILTER NFILTERN On 1
+sbn TFILTER NFILTERO On 1
+
+loop:
+yield
+
+lbn pvalN TANALYZER NANALYZERO Pressure Average
+slt compare pvalN MAXFILTERPRESS
+lbn pvalO TANALYZER NANALYZERN Pressure Average
+slt activate pvalO MAXFILTERPRESS
+min activate activate compare
+sbn TVENT NVENTINTAKE On activate
+sgt activate pvalO 0
+sbn TVENT NVENTINJECT On activate
+
+j loop</Instructions>
+</InstructionData>

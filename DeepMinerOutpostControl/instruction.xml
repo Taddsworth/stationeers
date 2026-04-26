@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134198925750799245</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>DeepMinerOutpostControl</Title>
+  <Description>Controls power, solar, and centrifuge unloading for a deepminer outpost​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define PANELTYPE HASH("StructureSolarPanelDual")
+define DAYSENSORTYPE HASH("StructureDaylightSensor")
+define BATTERYTYPE HASH("StructureBatteryLarge")
+define MINERTYPE HASH("StructureDeepMiner")
+define CENTTYPE HASH("StructureCentrifuge")
+define COMPUTERTYPE HASH("StructureComputerUpright")
+define SILOTYPE HASH("StructureSDBSilo")
+define BEACONTYPE HASH("StructureBeacon")
+define COPPERTYPE HASH("ItemCopperOre")
+define SITYPE HASH("ItemSiliconOre")
+define SORTERTYPE HASH("StructureLogicSorter")
+define CUSORTERNAME HASH("Sorter - Cu")
+define SISORTERNAME HASH("Sorter - Si")
+define STACKERTYPE HASH("StructureStacker")
+define STACKERREVERSETYPE HASH("StructureStackerReverse")
+
+define MINBAT 0.1
+define UNLOADTIME 60
+define SILOMAX 600
+define ERRORCOLOR Color.Red
+define UNLOADCOLOR Color.Orange
+define WORKINGCOLOR Color.Blue
+define SILOFULLCOLOR Color.Purple
+
+alias hor r0
+alias ver r1
+alias charge r2
+alias chargeMax r3
+alias daylight r4
+alias currentColor r5
+alias currentStored r6
+alias sorterLogic r7
+
+# init
+lb chargeMax BATTERYTYPE Maximum Maximum
+sb CENTTYPE Open 0
+sb CENTTYPE On 1
+sb BEACONTYPE On 1
+
+# sorter setup
+sb SORTERTYPE Mode 1
+sb SORTERTYPE On 1
+sbn SORTERTYPE CUSORTERNAME Setting COPPERTYPE
+sbn SORTERTYPE SISORTERNAME Setting SITYPE
+sb STACKERTYPE On 1
+sb STACKERTYPE Setting 50
+sb STACKERREVERSETYPE On 1
+sb STACKERREVERSETYPE Setting 50
+
+
+loop:
+yield
+
+lb hor DAYSENSORTYPE Activate Maximum
+bltal hor daylight unload
+move daylight hor
+move hor 0
+move ver 0
+
+beqz daylight skipTracking # only track sun during the day, otherwise prep for sunrise
+lb hor DAYSENSORTYPE Horizontal Average
+lb ver DAYSENSORTYPE Vertical Average
+sub ver 90 ver
+skipTracking:
+
+add hor hor 0 # correct angle if necessary
+sb PANELTYPE Horizontal hor
+sb PANELTYPE Vertical ver
+
+# check battery, stop operation if too low
+lb charge BATTERYTYPE Charge Maximum
+div charge charge chargeMax
+sgt charge charge MINBAT
+move currentColor WORKINGCOLOR
+bnez charge skipErrColor
+move currentColor ERRORCOLOR
+skipErrColor:
+
+# check silo storage
+lb currentStored SILOTYPE Quantity Minimum
+slt currentStored currentStored SILOMAX
+bnez currentStored skipFullColor
+move currentColor SILOFULLCOLOR
+skipFullColor:
+
+# update devices
+sb MINERTYPE On charge
+sb CENTTYPE On charge
+sb COMPUTERTYPE On charge
+sb SORTERTYPE On charge
+sb BEACONTYPE Color currentColor
+
+j loop
+
+unload:
+
+sb CENTTYPE Open 1
+sb BEACONTYPE Color UNLOADCOLOR
+sleep UNLOADTIME
+sb BEACONTYPE Color currentColor
+sb CENTTYPE Open 0
+
+j ra</Instructions>
+</InstructionData>

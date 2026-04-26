@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134208731163476080</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>CoalPoweredMinerOutpost</Title>
+  <Description>Relies on a coal generator to keep the outpost powered. Optimizes Production by turning the generator on/off.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TBATTERY HASH("StructureBattery")
+define TLBATTERY HASH("StructureBatteryLarge")
+define TGEN HASH("StructureSolidFuelGenerator")
+define TMINER HASH("StructureDeepMiner")
+define TCENT HASH("StructureCentrifuge")
+define TBEACON HASH("StructureBeacon")
+define TSILO HASH("StructureSDBSilo")
+define TSORTER HASH("StructureLogicSorter")
+define TSTACKER HASH("StructureStacker")
+define TRSTACKER HASH("StructureStackerReverse")
+
+define TOREA HASH("ItemCopperOre")
+define TOREB HASH("ItemSiliconOre")
+
+define NSORTERA HASH("SorterA")
+define NSORTERB HASH("SorterB")
+
+define MINBAT 0.1
+define LOBAT 0.2
+define HIBAT 0.8
+define UNLOADTIME 60
+define OPERATEINT 1140
+define ERRORCOLOR Color.Red
+define UNLOADCOLOR Color.Orange
+define WORKINGCOLOR Color.Blue
+
+alias charge r15
+alias chargeMax r14
+alias timeElapsed r13
+alias currentColor r12
+alias targetOre r11
+alias targetSorter r10
+alias powerNeed r9
+
+# init
+move powerNeed 1
+move timeElapsed OPERATEINT
+lb r0 TLBATTERY Maximum Maximum
+lb r1 TBATTERY Maximum Maximum
+max chargeMax r0 r1
+sb TCENT Open 0
+sb TCENT On 1
+sb TBEACON On 1
+sb TSILO Open 1 # coal silo should be open
+
+# sorter setup
+lbn targetSorter TSORTER NSORTERA ReferenceId Maximum
+move targetOre TOREA
+jal setupSorter
+lbn targetSorter TSORTER NSORTERB ReferenceId Maximum
+move targetOre TOREB
+jal setupSorter
+sb TSTACKER On 1
+sb TSTACKER Setting 50
+sb TRSTACKER On 1
+sb TRSTACKER Setting 50
+
+
+loop:
+yield
+
+# unload and reset timer
+add timeElapsed timeElapsed 1
+bgtal timeElapsed OPERATEINT unload
+
+# check battery, stop operation if too low
+lb r0 TBATTERY Charge Maximum
+lb r1 TLBATTERY Charge Maximum
+max charge r0 r1
+div charge charge chargeMax
+sgt r0 charge MINBAT # enough power to operate
+slt r1 charge LOBAT # lo power, turn on gen
+move currentColor WORKINGCOLOR
+blt charge HIBAT skipGenIdle # hi power, stop gen
+move powerNeed 0
+skipGenIdle:
+beqz r1 skipErrColor
+move currentColor ERRORCOLOR
+move powerNeed 1
+skipErrColor:
+# update devices
+sb TMINER On r0
+sb TCENT On r0
+sb TSORTER On r0
+sb TBEACON Color currentColor
+sb TGEN On powerNeed
+j loop
+
+unload:
+sb TCENT Open 1
+sb TBEACON Color UNLOADCOLOR
+sleep UNLOADTIME
+yield
+sb TCENT Open 0
+sb TBEACON Color currentColor
+move timeElapsed -1
+j ra
+
+setupSorter:
+sll targetOre targetOre 8
+or targetOre targetOre 1
+put targetSorter 0 targetOre
+s targetSorter Mode 1
+s targetSorter On 1
+j ra</Instructions>
+</InstructionData>

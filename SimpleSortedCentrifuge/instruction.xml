@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134203497072817343</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>SimpleSortedCentrifuge</Title>
+  <Description>Timer for centrifuge unloading (once per day for 1 minute) with sorted outputs.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define PANELTYPE HASH("StructureSolarPanelDual")
+define DAYSENSORTYPE HASH("StructureDaylightSensor")
+define BATTERYTYPE HASH("StructureBatteryLarge")
+define MINERTYPE HASH("StructureDeepMiner")
+define CENTTYPE HASH("StructureCentrifuge")
+define COPPERTYPE HASH("ItemCopperOre")
+define FETYPE HASH("ItemIronOre")
+define COALTYPE HASH("ItemCoalOre")
+define SORTERTYPE HASH("StructureLogicSorter")
+define CUSORTERNAME HASH("Sorter - Cu")
+define FESORTERNAME HASH("Sorter - Fe")
+define COALSORTERNAME HASH("Sorter - Coal")
+define STACKERTYPE HASH("StructureStacker")
+define STACKERREVERSETYPE HASH("StructureStackerReverse")
+
+define UNLOADTIME 60
+define SPINTIME 1140
+
+alias targetOre r0
+alias targetSorter r1
+
+# init
+sb CENTTYPE Open 0
+sb CENTTYPE On 1
+
+# sorter setup
+lbn targetSorter SORTERTYPE CUSORTERNAME ReferenceId Maximum
+move targetOre COPPERTYPE
+jal setupSorter
+lbn targetSorter SORTERTYPE FESORTERNAME ReferenceId Maximum
+move targetOre FETYPE
+jal setupSorter
+lbn targetSorter SORTERTYPE COALSORTERNAME ReferenceId Maximum
+move targetOre COALTYPE
+jal setupSorter
+
+sb STACKERTYPE On 1
+sb STACKERTYPE Setting 50
+sb STACKERREVERSETYPE On 1
+sb STACKERREVERSETYPE Setting 50
+
+
+loop:
+yield
+jal unload
+sleep SPINTIME
+
+j loop
+
+unload:
+
+sb CENTTYPE Open 1
+sleep UNLOADTIME
+sb CENTTYPE Open 0
+
+j ra
+
+setupSorter:
+
+sll targetOre targetOre 8
+or targetOre targetOre 1
+put targetSorter 0 targetOre
+s targetSorter Mode 1
+s targetSorter On 1
+
+j ra</Instructions>
+</InstructionData>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134193917684531028</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>Filter - MarsInterior</Title>
+  <Description>Filters out N and POL from interior when above a TOL. Vents excess if pressure rises above TOL​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>alias PipeAnalyzer d0
+alias Filter d1
+alias outVent d2
+
+define POLTOL 0.005
+define NTOL 0.005
+define inPressHigh 115
+
+alias gasAmt r0
+alias polHigh r1
+alias nHigh r2
+
+loop:
+yield
+
+jal filter
+jal depress
+
+sleep 15
+
+j loop
+
+filter:
+yield
+l gasAmt PipeAnalyzer RatioPollutant
+sgt polHigh gasAmt POLTOL
+l gasAmt PipeAnalyzer RatioNitrogen
+sgt nHigh gasAmt NTOL
+
+or gasAmt polHigh nHigh # use gasAmt register to capture OR
+s Filter On gasAmt # set Filter on status
+
+
+
+j ra
+
+depress:
+yield
+
+l gasAmt PipeAnalyzer Pressure
+sgt gasAmt gasAmt inPressHigh
+s outVent On gasAmt # turn on out vent if
+
+beq gasAmt 1 depress
+
+j ra</Instructions>
+</InstructionData>

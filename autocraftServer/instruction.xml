@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134213892620163955</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>autocraftServer</Title>
+  <Description>​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define VENDMACHINES HASH("StructureVendingMachineSmall")
+
+alias memID r0
+alias prevState r1
+alias currState r2
+alias numRequested r3
+alias ingotRequested r4
+alias vendNum r5
+
+loop:
+yield
+
+lb memID HASH("StructureLogicMemory") Setting Maximum
+beqz memID loop
+
+s memID Setting HASH("Received")
+move prevState HASH("Received")
+
+await:
+yield
+l currState memID Setting
+beq prevState currState await
+
+beqz currState loop
+
+move prevState currState
+
+ext ingotRequested currState 16 32
+brle ingotRequested 2147483648 2
+sub ingotRequested ingotRequested 4294967296
+rmap ingotRequested d0 ingotRequested
+ext numRequested currState 0 8
+div vendNum numRequested 100
+ceil vendNum vendNum
+
+jal vend
+bgtz vendNum -1
+j await
+
+vend:
+sub vendNum vendNum 1
+sb VENDMACHINES RequestHash ingotRequested
+s memID Setting HASH("VENDED")
+yield
+j ra</Instructions>
+</InstructionData>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134197964456002085</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>SimpleCoalGenerator</Title>
+  <Description>Keeps a large station battery charged to a setpoint using a coal gen fed by a silo​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define GENERATORTYPE HASH("StructureSolidFuelGenerator")
+define BATTERYTYPE HASH("StructureBatteryLarge")
+define TDISPLAY HASH("StructureConsoleLED5")
+define TSILO HASH("StructureSDBSilo")
+
+define BATTERYNAME HASH("TestBatt")
+define NDISPLAY HASH("coalCount")
+define NSILO HASH("backupCoal")
+
+define tgtPct 0.2
+define critPct 0.1
+
+alias powerLevel r0
+alias batMax r1
+alias batCrit r2
+alias onMode r3
+alias coalRem r4
+alias dispColor r5
+
+lbn batMax BATTERYTYPE BATTERYNAME Maximum Minimum
+mul batMax batMax tgtPct
+mul batCrit batMax critPct
+move onMode 0
+
+loop:
+yield
+
+# update coal counter
+lbn coalRem TSILO NSILO Quantity Sum
+move dispColor Color.Red
+beqz coalRem setColor
+move dispColor Color.Orange
+blt coalRem 10 setColor
+move dispColor Color.Yellow
+blt coalRem 50 setColor
+move dispColor Color.Green
+blt coalRem 100 setColor
+move dispColor Color.Blue
+beq coalRem 600 setColor
+move dispColor Color.Purple
+setColor:
+sbn TDISPLAY NDISPLAY Setting coalRem
+sbn TDISPLAY NDISPLAY Color dispColor
+
+sb GENERATORTYPE On onMode
+
+lbn powerLevel BATTERYTYPE BATTERYNAME Charge Minimum
+bgt powerLevel batMax stopPower
+blt powerLevel batCrit startPower
+j loop
+
+startPower:
+move onMode 1
+j loop
+
+stopPower:
+move onMode 0
+j loop</Instructions>
+</InstructionData>

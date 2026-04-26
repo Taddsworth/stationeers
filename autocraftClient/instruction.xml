@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134213914896474706</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>autocraftClient</Title>
+  <Description>​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TMEM HASH("StructureLogicMemory")
+define TBTN HASH("StructureLogicButton")
+define TSTK HASH("StructureStacker")
+define TSTKR HASH("StructureStackerReverse")
+define TPROD HASH("StructureAutolathe")
+define TDISP HASH("StructureConsoleLED5")
+define NDISP HASH("debug")
+
+alias memId r15
+alias prodId r14
+alias recHash r13
+alias recNum r12
+
+# init
+sbn TDISP NDISP Mode 10
+lb memId TMEM ReferenceId Maximum
+lb prodId TPROD ReferenceId Maximum
+s memId Setting 0
+
+loop:
+sbn TDISP NDISP Setting STR("STNDBY")
+clrd prodId
+yield
+lb r0 TBTN Activate Maximum
+beqz r0 loop # wait for activation
+# user settings
+l recHash prodId RecipeHash
+lb r0 TSTK Setting Maximum
+lb r1 TSTKR Setting Maximum
+max recNum r0 r1
+# queue job and get missing reagents
+sll r0 recHash 16
+sll r1 recNum 8
+or r0 r0 r1
+or r0 r0 PrinterInstruction.ExecuteRecipe
+put prodId 0 PrinterInstruction.WaitUntilNextValid
+put prodId 1 r0
+yield
+yield
+# check if any reagents are missing
+get r0 prodId 54
+beqz r0 awaitJobComplete
+
+contactServer:
+sbn TDISP NDISP Setting STR("CONTCT")
+s memId Setting memId
+yield
+l r0 memId Setting
+breq r0 memId -2 # wait for server response
+
+move r0 54
+requestReagents:
+sbn TDISP NDISP Setting STR("REQUST")
+yield
+get r1 prodId r0
+beqz r1 awaitJobStart
+s memId Setting r1
+yield
+l r2 memId Setting
+breq r2 r1 -2 # wait for server to update mem
+add r0 r0 1
+ble r0 62 requestReagents
+
+awaitJobStart:
+s memId Setting 0 # inform server that reagent list is complete
+sbn TDISP NDISP Setting STR("WAITNG")
+yield
+l r0 prodId Activate
+breqz r0 -2
+
+awaitJobComplete:
+sbn TDISP NDISP Setting STR("WORKNG")
+yield
+l r0 prodId Activate
+beqz r0 cancelJob
+lb r0 TBTN Activate Maximum
+bnez r0 cancelJob
+get r0 prodId 0
+beqz r0 loop
+j awaitJobComplete
+
+cancelJob:
+s prodId Activate 0
+j loop</Instructions>
+</InstructionData>

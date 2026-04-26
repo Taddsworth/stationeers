@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134207356033333215</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>PhaseChangeAC</Title>
+  <Description>Cooling and Heating using phase change​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TCOND HASH("StructureCondensationChamber")
+define TEVAP HASH("StructureEvaporationChamber")
+define TANAL HASH("StructurePipeAnalysizer")
+define TDISP HASH("StructureConsoleLED5")
+
+define NCONDCOOL HASH("Condensation - Cooling")
+define NEVAPCOOL HASH("Evap - Cooling")
+define NCONDHEAT HASH("Condensation - Heating")
+define NEVAPHEAT HASH("Evap - Heating")
+define NANAL HASH("Analyzer - RoomTemp")
+define NDISP HASH("debug")
+
+alias TRoom r0
+alias coolOn r1
+alias heatOn r2
+alias maxMode r3
+alias tempExtreme r4
+
+# settings
+define TEMPHI 300
+define TEMPLO 296
+define PNOMINAL 3669.5
+define PCOOLMAX 0
+define PHEATMAX 6000
+
+# init
+sbn TDISP NDISP Mode 10 # string display
+
+loop:
+yield
+
+# temp check
+lbn TRoom TANAL NANAL Temperature Average
+slt heatOn TRoom TEMPLO
+sgt coolOn TRoom TEMPHI
+
+# update devices
+sbn TCOND NCONDCOOL On coolOn
+sbn TEVAP NEVAPCOOL On coolOn
+sbn TCOND NCONDHEAT On heatOn
+sbn TEVAP NEVAPHEAT On heatOn
+beqz heatOn setCool
+beqz coolOn setHeat
+j setIdle
+
+setCool:
+add tempExtreme TEMPHI 3
+bgt TRoom tempExtreme setCoolMax
+sbn TEVAP NEVAPCOOL Setting PNOMINAL
+sbn TDISP NDISP Setting STR("COOL")
+sbn TDISP NDISP Color Color.Blue
+j loop
+
+setHeat:
+sub tempExtreme TEMPLO 3
+blt TRoom tempExtreme setHeatMax
+sbn TCOND NCONDHEAT Setting PNOMINAL
+sbn TDISP NDISP Setting STR("HEAT")
+sbn TDISP NDISP Color Color.Orange
+j loop
+
+setCoolMax:
+sbn TEVAP NEVAPCOOL Setting PCOOLMAX
+sbn TDISP NDISP Setting STR("COOLMX")
+sbn TDISP NDISP Color Color.Purple
+j loop
+
+setHeatMax:
+sbn TCOND NCONDHEAT Setting PHEATMAX
+sbn TDISP NDISP Setting STR("HEATMX")
+sbn TDISP NDISP Color Color.Red
+j loop
+
+setIdle:
+sbn TDISP NDISP Setting STR("IDLE")
+sbn TDISP NDISP Color Color.Green
+j loop</Instructions>
+</InstructionData>

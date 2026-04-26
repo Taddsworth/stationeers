@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134193855586153976</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>FilterMarsCO2Inject</Title>
+  <Description>Collects, stores, and injects CO2 into a room to keep the ratio at 0.1​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>alias AnalyzerCollect d0
+alias AnalyzerStorage d1
+alias AnalyzerRoom d2
+alias VentCollect d3
+alias VentInject d4
+alias Filter d5
+
+define PTARGET 795
+define CO2RATIO 0.1
+define safetyP 120
+
+alias PReading r0
+alias setActive r1
+
+s VentInject PressureExternal safetyP
+
+loop:
+yield
+
+jal checkCollect
+jal checkStorage
+jal checkRoom
+
+sleep 1
+
+j loop
+
+checkCollect:
+yield
+
+l PReading AnalyzerCollect Pressure
+slt setActive PReading PTARGET
+s VentCollect On setActive
+
+j ra
+
+checkStorage:
+yield
+
+l PReading AnalyzerStorage Pressure
+slt setActive PReading PTARGET
+s Filter On setActive
+
+j ra
+
+checkRoom:
+yield
+l PReading AnalyzerRoom RatioCarbonDioxide
+slt setActive PReading CO2RATIO
+s VentInject On setActive
+
+j ra</Instructions>
+</InstructionData>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134207834908791851</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>TimTemp</Title>
+  <Description>Large Cardboard Box​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># defines
+define TPUMP HASH("StructureTurboVolumePump")
+define TANAL HASH("StructurePipeAnalysizer")
+define TDISP HASH("StructureConsoleLED5")
+define TLEVER HASH("StructureLogicSwitch")
+
+define NPUMPO HASH("PumpO2")
+define NPUMPV HASH("PumpVol")
+define NANALO HASH("AnalO2")
+define NANALV HASH("AnalVol")
+define NANALFUEL HASH("AnalFuel")
+
+define NDISPONEED HASH("nO2Required")
+define NDISPOVNEED HASH("O2VolRequired")
+define NDISPVNEED HASH("nVolRequired")
+define NDISPVVNEED HASH("nVolVOLneeded")
+
+define NLEVERO2 HASH("LevO2")
+define NLEVERVOL HASH("LevVol")
+
+# variables
+alias FCurrent r15
+alias FDelta r14
+alias VODelta r13
+alias VVolDelta r12
+
+alias n r11
+alias T r10
+alias P r9
+alias V r8
+
+define R 8.3144
+define noTar 200
+define nvolTar 200
+
+main:
+lbn T TANAL NANALO Temperature Average
+lbn P TANAL NANALO Pressure Average
+lbn r0 TANAL NANALFUEL TotalMoles Average
+lbn r1 TANAL NANALFUEL RatioOxygen Average
+mul r0 r0 r1 #Current mol of Oxygen
+sub n noTar r0 #Gets current n needed to pump
+sbn TDISP NDISPONEED Setting n
+jal CalculateV
+move VODelta V
+lbn T TANAL NANALV Temperature Average
+lbn P TANAL NANALV Pressure Average
+lbn V TPUMP NPUMPV Setting Average
+lbn r0 TANAL NANALFUEL TotalMoles Average
+lbn r1 TANAL NANALFUEL RatioMethane Average
+mul r0 r0 r1
+sub n nvolTar r0
+sbn TDISP NDISPVNEED Setting n
+jal CalculateV
+move VVolDelta V
+
+end:
+sbn TDISP NDISPOVNEED Setting VODelta
+sbn TDISP NDISPVVNEED Setting VVolDelta
+lbn r0 TLEVER NLEVERO2 Setting Average
+breqz r0 2
+sbn TPUMP NPUMPO Setting VODelta
+lbn r0 TLEVER NLEVERVOL Setting Average
+breqz r0 2
+sbn TPUMP NPUMPV Setting VVolDelta
+yield
+j main
+
+CalculateV:
+mul V n R
+mul V V T
+div V V P
+j ra</Instructions>
+</InstructionData>

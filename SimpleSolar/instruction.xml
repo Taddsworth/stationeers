@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134198587342794235</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>SimpleSolar</Title>
+  <Description>Mars horizontal/vertical sun tracking​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define PANELTYPE HASH("StructureSolarPanelDual")
+define DAYSENSORTYPE HASH("StructureDaylightSensor")
+
+define HOROFFSET 90
+
+alias hor r0
+alias ver r1
+alias daylight r2
+
+loop:
+yield
+
+move hor HOROFFSET
+move ver 0
+lb daylight DAYSENSORTYPE Activate Minimum
+beqz daylight skipTracking
+
+lb hor DAYSENSORTYPE Horizontal Average
+add hor hor HOROFFSET
+lb ver DAYSENSORTYPE Vertical Average
+sub ver 90 ver
+skipTracking:
+
+sb PANELTYPE Horizontal hor
+sb PANELTYPE Vertical ver
+
+j loop</Instructions>
+</InstructionData>

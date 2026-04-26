@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134202593240946789</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>OgreMineDistanceBatch</Title>
+  <Description>Limits a group of ogres in their mining distance. Waits till all are active and mining before starting the timer.​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># CONFIG -------------------------------------------
+# Devices
+define OGRETYPE HASH("StructureHorizontalAutoMiner")
+
+# Settings
+define MPB 4
+define DIST 28
+define SPD 0.8
+
+# Variables
+alias timeElapsed r0
+alias timeTarget r1
+alias ogreModeMin r2
+
+# Initialize
+move timeElapsed -0.5
+mul timeTarget DIST MPB
+div timeTarget timeTarget SPD
+sb OGRETYPE On 1
+
+# ROUTINE -------------------------------------------
+loop:
+yield
+
+lb ogreModeMin OGRETYPE Mode Minimum
+bne ogreModeMin 1 loop # wait until all ogres are active to start timer
+
+add timeElapsed timeElapsed 0.5
+blt timeElapsed timeTarget loop
+sb OGRETYPE On 0</Instructions>
+</InstructionData>

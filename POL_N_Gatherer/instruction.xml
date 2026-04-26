@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134198013278747034</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>POL_N_Gatherer</Title>
+  <Description>Gathers POL and N from Martian atmosphere​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define VENTTYPE HASH("StructurePoweredVentLarge")
+define VENTNAME HASH("Powered Vent Large - POL gather")
+define DUMPVENTNAME HASH("Powered Vent Large - CO2 Dump")
+
+define FILTERTYPE HASH("StructureFiltration")
+define FILTERNAME HASH("Filter - Nitrogen")
+
+define SENSORTYPE HASH("StructureGasSensor")
+define SENSORNAME HASH("Gas Sensor - POL gather")
+
+define TEMPTGT 275
+
+alias temp r0
+alias tempCompare r1
+
+loop:
+yield
+
+sbn VENTTYPE VENTNAME On tempCompare
+sbn FILTERTYPE FILTERNAME On tempCompare
+sbn VENTTYPE DUMPVENTNAME On tempCompare
+lbn temp SENSORTYPE SENSORNAME Temperature Average
+sgt tempCompare temp TEMPTGT
+
+
+j loop</Instructions>
+</InstructionData>

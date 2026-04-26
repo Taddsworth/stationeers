@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134194606972707056</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>RoomAutoOn</Title>
+  <Description>Keeps doors closed and interior lights and machines on/off with personnel presence​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions># device Hashes
+define occupancySensor HASH("StructureOccupancySensor")
+
+define doors HASH("StructureCompositeDoor")
+define lightType1 HASH("StructureLightLong")
+define lightType2 HASH("StructureLightLongWide")
+define lights HASH("Light - manufacturing")
+
+define autolathes HASH("StructureAutolathe")
+define hydraulics HASH("StructureHydraulicPipeBender")
+define eprinters HASH("StructureElectronicsPrinter")
+define tprinters HASH("StructureToolManufactory")
+define fabricators HASH("StructureFabricator")
+
+define doorOpenWait 5
+define powerDownWait 15
+
+# internal vars
+alias occupied r0 # whether personnel is detected
+alias intvar r1 # used for a few calcs
+alias closeDoorCount r2 # countup for door close
+alias powerDownCount r3 # countup for power down
+alias currentHash r4 # target for read/write batch
+
+# initialize
+move intvar 0
+move closeDoorCount doorOpenWait # close doors on startup after delay
+move powerDownCount powerDownWait # start with wait at max
+
+main:
+
+# close doors
+bne closeDoorCount 0 skipClose
+sb doors Open 0
+skipClose:
+
+# set room state
+jal setActive
+
+# tick down delays
+sub closeDoorCount closeDoorCount 1
+max closeDoorCount closeDoorCount -1
+sub powerDownCount powerDownCount 1
+max powerDownCount powerDownCount 0
+yield
+yield
+
+# read occupation state
+lb occupied occupancySensor Activate Maximum
+mul occupied occupied powerDownWait
+max powerDownCount powerDownCount occupied # reset counter if occupied
+
+# read door state
+slt intvar closeDoorCount 0
+bne intvar 1 main # skip if waiting on close
+lb closeDoorCount doors Open Maximum
+mul closeDoorCount closeDoorCount doorOpenWait
+
+j main
+
+setActive:
+push ra # store return address
+
+# occupancy state determined by powerDownCount
+sgt occupied powerDownCount 0
+
+# lights
+sbn lightType1 lights On occupied
+sbn lightType2 lights On occupied
+
+# machines
+move currentHash autolathes
+jal activateGroup
+move currentHash hydraulics
+jal activateGroup
+move currentHash eprinters
+jal activateGroup
+move currentHash tprinters
+jal activateGroup
+move currentHash fabricators
+jal activateGroup
+
+pop ra
+j ra
+
+activateGroup:
+
+lb intvar currentHash Activate Maximum
+max intvar intvar occupied # device should be on if occupied or in use
+sb currentHash On intvar
+
+j ra</Instructions>
+</InstructionData>

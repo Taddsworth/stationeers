@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134212358056544441</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>fernLArRe</Title>
+  <Description>Harvests and replants ferns. Deposits into bin at position 1​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TLARD HASH("StructureLarreDockHydroponics")
+define TBIN HASH("StructureChuteBin")
+define TDISP HASH("StructureConsoleLED5")
+
+define NDISP HASH("larreDebug")
+
+define MAXSTATION 141
+
+alias xdest r15
+alias handContent r14
+alias badCounter r13
+alias bcStart r12
+alias countedHere r11
+
+# init
+sb TLARD On 1
+sb TBIN Lock 1
+sb TBIN On 1
+move badCounter 0
+move xdest 0
+move bcStart 0
+jal moveTo
+
+loop:
+sbn TDISP NDISP Setting badCounter
+move countedHere 0
+add xdest xdest 1
+jal moveTo
+lbs handContent TLARD 0 SortingClass Maximum # 3 plant, 4 seed
+ble xdest 1 loop # avoid checking origin/chute for plants
+lbs r0 TLARD 255 Occupied Maximum
+beqz r0 loop # move and check again if below is empty
+beqz handContent scanBelow # skip unloading if hand empty
+lbs r0 TLARD 0 MaxQuantity Maximum
+lbs r1 TLARD 0 Quantity Maximum
+blt r1 r0 scanBelow # skip unloading if hand is not full
+lbs r0 TLARD 1 Occupied Maximum
+beqz r0 scanBelow # skip unloading if hopper slot is empty
+j unload
+scanBelow:
+lbs handContent TLARD 0 SortingClass Maximum
+lbs r0 TLARD 255 Growth Maximum
+bne r0 5 loop # loop if not grown
+seqz r0 handContent # if hand is empty, harvest whatever
+lbs r1 TLARD 255 Seeding Maximum
+seq r2 handContent 4 # if hand has seed
+seq r1 r1 r2
+max r0 r0 r1 # if seed in hand and below, OR if empty hand
+beqzal r0 countBad
+jal activateArm
+bgtz r2 loop # return to loop if we just nabbed a seed
+lbs r0 TLARD 255 Occupied Maximum
+bgtz r0 scanBelow # if after harvesting the tray is empty, plant
+jal activateArm
+j loop
+
+activateArm:
+sb TLARD Activate 1
+yield
+lb r0 TLARD Idle Maximum
+breqz r0 -2
+j ra
+
+moveTo:
+sle r0 xdest MAXSTATION
+mul xdest xdest r0 # wrap around xdest when exceeding MAXSTATION
+sb TLARD Setting xdest
+yield
+lb r0 TLARD PositionX Maximum
+brne r0 xdest -2
+bne r0 1 ra # empty hand if at origin
+push ra
+lbs r0 TLARD 0 Occupied Maximum
+breqz r0 4
+jal activateArm
+sb TBIN Open 0
+jr -4
+pop ra
+j ra
+
+countBad:
+bnez countedHere ra
+move countedHere 1
+brnez badCounter 2
+move bcStart xdest
+add badCounter badCounter 1
+blt badCounter 5 loop
+move xdest bcStart
+move badCounter 0
+j unload
+
+unload:
+move r1 xdest
+sub r1 r1 1
+move xdest 1
+jal moveTo
+move xdest r1
+j loop</Instructions>
+</InstructionData>

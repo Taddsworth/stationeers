@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstructionData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DateTime>134205368361453725</DateTime>
+  <GameVersion>0.2.6228.27061</GameVersion>
+  <Title>MarsATMCollectSortAndPressurize</Title>
+  <Description>Also pressurizes a room with the CO2​</Description>
+  <Author>Taddsworth</Author>
+  <WorkshopFileHandle>0</WorkshopFileHandle>
+  <Instructions>define TANALYZER HASH("StructurePipeAnalysizer")
+define TVENT HASH("StructurePoweredVentLarge")
+define TGASSENSOR HASH("StructureGasSensor")
+define TDISPLAY HASH("StructureConsoleLED5")
+define TFILTER HASH("StructureFiltration")
+define TPUMP HASH("StructureTurboVolumePump")
+
+define NANALYZERMARS HASH("Analyzer - Mars Intake")
+define NANALYZERO2 HASH("Analyzer - O2")
+define NANALYZERWASTE HASH("Analyzer - Waste")
+define NVENTMARSIN HASH("Vent - Mars Intake")
+define NVENTWASTE HASH("Vent - Waste")
+define NVENTINSIDE HASH("Vent - Verne Inject")
+define NSENSOROUTSIDE HASH("Sensor - Outside")
+define NSENSORINSIDE HASH("Sensor - Inside")
+define NFILTERN HASH("Filter - N2")
+define NFILTERO HASH("Filter - O2")
+define NDISPLAY HASH("ModeDisplay")
+# settings
+define GASMAXPRESS 48000
+define TMINOUT 270
+define HIPRESS 999999
+define INPRESSTGT 100
+
+alias marsIntakePress r0
+alias o2press r1
+alias valCheck r2
+alias intakeOn r3
+alias filtersOn r4
+alias outTemp r5
+alias wastePress r6
+alias wasteInside r7
+alias insidePress r8
+alias mode r9
+alias filterMin r10
+# initialize
+move mode 1
+sbn TDISPLAY NDISPLAY Color Color.Blue
+sbn TDISPLAY NDISPLAY On 1
+sbn TVENT NVENTMARSIN Mode 1
+sbn TVENT NVENTWASTE Mode 0
+sb TANALYZER On 1
+sbn TVENT NVENTWASTE PressureExternal HIPRESS
+sbn TVENT NVENTINSIDE PressureExternal HIPRESS
+
+loop:
+yield
+beqz mode sby
+beq mode 1 intake
+beq mode 2 waitWarm
+beq mode 3 waitLowPress
+error:
+yield
+sbn TDISPLAY NDISPLAY Setting 404
+sbn TDISPLAY NDISPLAY Color Color.Red
+j error
+
+readDevices:
+lbs filterMin TFILTER 1 Quantity Minimum # check ALL filtration units on network
+beqz filterMin error
+lbn outTemp TGASSENSOR NSENSOROUTSIDE Temperature Average
+lbn marsIntakePress TANALYZER NANALYZERMARS Pressure Average
+lbn wastePress TANALYZER NANALYZERWASTE Pressure Average
+sgt wastePress wastePress 0 # wastePress stores whether gas is present in eject pipe
+lbn wasteInside TANALYZER NANALYZERWASTE RatioPollutant Average
+seqz wasteInside wasteInside # if any pollutant in waste pipe, waste goes out
+lbn insidePress TGASSENSOR NSENSORINSIDE Pressure Average
+slt insidePress insidePress INPRESSTGT # if inside pressure is below tgt
+min wasteInside wasteInside insidePress # waste inside only if below press and no POL
+beq mode 2 allowInsideWaste # only allow inside waste if we are in mode 2
+move wasteInside 0
+allowInsideWaste:
+lbn o2press TANALYZER NANALYZERO2 Pressure Average
+j ra
+
+updateDevices:
+sbn TVENT NVENTMARSIN On intakeOn
+and intakeOn wastePress wasteInside # reuse intakeOn register
+sbn TVENT NVENTINSIDE On intakeOn
+seqz wasteInside wasteInside # flip wasteInside for the out vent
+and intakeOn wastePress wasteInside
+sbn TVENT NVENTWASTE On intakeOn
+sbn TDISPLAY NDISPLAY Setting mode
+sbn TFILTER NFILTERN On filtersOn
+sbn TFILTER NFILTERO On filtersOn
+j loop
+
+sby:
+jal readDevices
+move mode 0
+move intakeOn 0
+move filtersOn 0
+blt o2press GASMAXPRESS intake
+j updateDevices
+
+intake:
+jal readDevices
+move mode 1
+move intakeOn 1
+move filtersOn 1
+bgt marsIntakePress GASMAXPRESS waitLowPress
+blt outTemp TMINOUT waitWarm
+bgt o2press GASMAXPRESS sby
+j updateDevices
+
+waitWarm:
+jal readDevices
+move mode 2
+move intakeOn 0
+move filtersOn 1
+bgt outTemp TMINOUT intake
+j updateDevices
+
+waitLowPress:
+jal readDevices
+move mode 3
+move intakeOn 0
+move filtersOn 1
+blt marsIntakePress GASMAXPRESS intake
+j updateDevices</Instructions>
+</InstructionData>
